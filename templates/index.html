@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador de Actores Maliciosos</title>
+<style>
+  :root{
+    --bg:#0a0e14; --bg2:#111721; --card:#151c28; --card2:#1a2331;
+    --border:#243044; --accent:#00d9a3; --accent2:#0ea5e9;
+    --danger:#ff4d6d; --warn:#ffb347; --txt:#e2e8f0; --muted:#7d8ba0;
+    --shadow:0 8px 32px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',Roboto,system-ui,sans-serif;
+    background:radial-gradient(ellipse at top,#121a26 0%,var(--bg) 60%);
+    color:var(--txt);min-height:100vh;padding:0;
+  }
+  .topbar{
+    background:linear-gradient(90deg,#0d1420,#141d2b);
+    border-bottom:1px solid var(--border);
+    padding:18px 32px;display:flex;align-items:center;gap:14px;
+    position:sticky;top:0;z-index:50;backdrop-filter:blur(8px);
+  }
+  .logo{
+    width:42px;height:42px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-size:22px;
+    box-shadow:0 0 20px rgba(0,217,163,.35);
+  }
+  .topbar h1{font-size:19px;font-weight:600;letter-spacing:.3px}
+  .topbar .sub{color:var(--muted);font-size:12px;font-weight:400}
+  .badge-stat{
+    margin-left:auto;background:var(--card);border:1px solid var(--border);
+    padding:8px 16px;border-radius:20px;font-size:13px;color:var(--muted);
+  }
+  .badge-stat b{color:var(--accent)}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 24px}
+  .search-hero{text-align:center;margin-bottom:36px}
+  .search-hero h2{font-size:28px;font-weight:700;margin-bottom:8px}
+  .search-hero p{color:var(--muted);font-size:14px;margin-bottom:28px}
+  .search-box{
+    display:flex;gap:10px;max-width:680px;margin:0 auto;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:8px;box-shadow:var(--shadow);
+    transition:border-color .2s;
+  }
+  .search-box:focus-within{border-color:var(--accent)}
+  .search-box input{
+    flex:1;background:transparent;border:none;outline:none;
+    color:var(--txt);font-size:16px;padding:14px 18px;
+  }
+  .search-box input::placeholder{color:var(--muted)}
+  .search-box button{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border:none;color:#04121a;font-weight:700;font-size:15px;
+    padding:0 28px;border-radius:10px;cursor:pointer;transition:.2s;
+  }
+  .search-box button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  .search-box button:disabled{opacity:.5;cursor:wait}
+  .hint{color:var(--muted);font-size:12px;margin-top:12px}
+
+  .status{text-align:center;margin:20px 0;color:var(--muted);font-size:14px;min-height:22px}
+  .status.err{color:var(--danger)}
+  .status b{color:var(--accent)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;margin-top:24px}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card2));
+    border:1px solid var(--border);border-radius:14px;padding:20px;
+    transition:.2s;cursor:pointer;position:relative;overflow:hidden;
+  }
+  .card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
+  .card::before{
+    content:'';position:absolute;top:0;left:0;width:3px;height:100%;
+    background:linear-gradient(var(--accent),var(--accent2));
+  }
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .avatar{
+    width:44px;height:44px;border-radius:10px;flex-shrink:0;
+    background:linear-gradient(135deg,#2a3548,#1a2331);
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;font-weight:700;color:var(--accent);
+    border:1px solid var(--border);
+  }
+  .card-name{font-size:17px;font-weight:700;word-break:break-all}
+  .card-uid{font-size:11px;color:var(--muted);font-family:monospace}
+  .rep{
+    margin-left:auto;text-align:right;
+  }
+  .rep .n{font-size:18px;font-weight:800;color:var(--accent)}
+  .rep .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .rows{display:flex;flex-direction:column;gap:7px;font-size:13px}
+  .row{display:flex;justify-content:space-between;gap:10px}
+  .row .k{color:var(--muted)}
+  .row .v{color:var(--txt);text-align:right;word-break:break-all;font-family:monospace;font-size:12px}
+  .row .v.mail{color:var(--accent2)}
+  .row .v.ip{color:var(--warn)}
+  .tags{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .tag{
+    font-size:11px;padding:3px 10px;border-radius:12px;
+    background:var(--bg2);border:1px solid var(--border);color:var(--muted);
+  }
+  .tag.posts{color:var(--accent2);border-color:#1e3a5f}
+  .tag.warn{color:var(--danger);border-color:#4a2030}
+
+  /* Modal */
+  .modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(4,8,14,.85);
+    backdrop-filter:blur(4px);z-index:100;padding:40px 20px;overflow-y:auto;
+  }
+  .modal-bg.show{display:flex;align-items:flex-start;justify-content:center}
+  .modal{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    max-width:640px;width:100%;box-shadow:var(--shadow);animation:pop .2s ease;
+  }
+  @keyframes pop{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal-head{
+    display:flex;align-items:center;gap:14px;padding:22px 24px;
+    border-bottom:1px solid var(--border);
+  }
+  .modal-head h3{font-size:19px;flex:1;word-break:break-all}
+  .modal-close{
+    background:var(--bg2);border:1px solid var(--border);color:var(--muted);
+    width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:18px;
+  }
+  .modal-close:hover{color:var(--danger);border-color:var(--danger)}
+  .modal-body{padding:20px 24px;max-height:60vh;overflow-y:auto}
+  .kv{
+    display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+    border-bottom:1px solid rgba(36,48,68,.5);font-size:13px;
+  }
+  .kv:last-child{border:none}
+  .kv .k{color:var(--muted);text-transform:capitalize}
+  .kv .v{color:var(--txt);text-align:right;word-break:break-all;font-family:monospace;font-size:12px;max-width:65%}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty .ico{font-size:48px;opacity:.4;margin-bottom:12px}
+  .spinner{
+    width:20px;height:20px;border:2px solid rgba(255,255,255,.2);
+    border-top-color:var(--accent);border-radius:50%;
+    animation:spin .7s linear infinite;display:inline-block;vertical-align:middle
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">🛡️</div>
+  <div>
+    <h1>Actores Maliciosos</h1>
+    <div class="sub">Threat Intelligence · Búsqueda de usuarios</div>
+  </div>
+  <div class="badge-stat" id="stat">Cargando…</div>
+</div>
+
+<div class="wrap">
+  <div class="search-hero">
+    <h2>Buscar actor por usuario o email</h2>
+    <p>Consulta la base de datos de usuarios de foros comprometidos</p>
+    <div class="search-box">
+      <input id="q" type="text" placeholder="ej. ShinyHunters, admin, @proton.me…" autocomplete="off" autofocus>
+      <button id="btn" onclick="buscar()">Buscar</button>
+    </div>
+    <div class="hint">Mín. 2 caracteres · máx. {{ max_results }} resultados · varias palabras = todas deben coincidir</div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Modal detalle -->
+<div class="modal-bg" id="modal" onclick="if(event.target===this)cerrar()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="avatar" id="m-av"></div>
+      <h3 id="m-name"></h3>
+      <button class="modal-close" onclick="cerrar()">✕</button>
+    </div>
+    <div class="modal-body" id="m-body"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+// stats
+fetch('/api/stats').then(r=>r.json()).then(d=>{
+  $('#stat').innerHTML = `<b>${d.total.toLocaleString()}</b> registros`;
+}).catch(()=>{ $('#stat').textContent='—'; });
+
+$('#q').addEventListener('keydown', e => { if(e.key==='Enter') buscar(); });
+
+function esc(s){ return (s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function initial(n){ return (n||'?').trim().charAt(0).toUpperCase(); }
+
+async function buscar(){
+  const q = $('#q').value.trim();
+  if(q.length<2){ $('#status').className='status err'; $('#status').textContent='Ingresa al menos 2 caracteres.'; return; }
+  $('#btn').disabled=true;
+  $('#status').className='status';
+  $('#status').innerHTML='<span class="spinner"></span> Buscando…';
+  $('#grid').innerHTML='';
+  try{
+    const r = await fetch('/api/buscar?q='+encodeURIComponent(q));
+    const d = await r.json();
+    if(d.error){ $('#status').className='status err'; $('#status').textContent=d.error; return; }
+    if(d.total===0){
+      $('#status').textContent='';
+      $('#grid').innerHTML='<div class="empty"><div class="ico">🔍</div>Sin coincidencias para «'+esc(q)+'»</div>';
+      return;
+    }
+    $('#status').innerHTML=`<b>${d.total}</b> resultado${d.total!==1?'s':''} para «${esc(q)}»`;
+    render(d.resultados);
+  }catch(e){
+    $('#status').className='status err'; $('#status').textContent='Error de conexión.';
+  }finally{ $('#btn').disabled=false; }
+}
+
+function render(list){
+  const g=$('#grid');
+  g.innerHTML = list.map(u=>{
+    const rep = parseInt(u.reputation||0);
+    const posts = parseInt(u.postnum||0);
+    const warn = parseInt(u.warningpoints||0);
+    return `<div class="card" onclick="detalle('${esc(u.uid)}')">
+      <div class="card-head">
+        <div class="avatar">${initial(u.username)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="card-name">${esc(u.username)||'—'}</div>
+          <div class="card-uid">UID ${esc(u.uid)}</div>
+        </div>
+        <div class="rep"><div class="n">${rep}</div><div class="l">rep</div></div>
+      </div>
+      <div class="rows">
+        ${u.email?`<div class="row"><span class="k">Email</span><span class="v mail">${esc(u.email)}</span></div>`:''}
+        ${u.lastip_fmt?`<div class="row"><span class="k">Last IP</span><span class="v ip">${esc(u.lastip_fmt)}</span></div>`:''}
+        ${u.regip_fmt?`<div class="row"><span class="k">Reg IP</span><span class="v ip">${esc(u.regip_fmt)}</span></div>`:''}
+        ${u.regdate_fmt?`<div class="row"><span class="k">Registro</span><span class="v">${esc(u.regdate_fmt)}</span></div>`:''}
+        ${u.lastactive_fmt?`<div class="row"><span class="k">Últ. activo</span><span class="v">${esc(u.lastactive_fmt)}</span></div>`:''}
+      </div>
+      <div class="tags">
+        <span class="tag posts">${posts} posts</span>
+        ${u.threadnum&&u.threadnum!=='0'?`<span class="tag">${esc(u.threadnum)} hilos</span>`:''}
+        ${warn>0?`<span class="tag warn">⚠ ${warn} warn</span>`:''}
+        ${u.language?`<span class="tag">${esc(u.language)}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function detalle(uid){
+  $('#modal').classList.add('show');
+  $('#m-name').textContent='Cargando…';
+  $('#m-av').textContent='…';
+  $('#m-body').innerHTML='<div class="empty"><span class="spinner"></span></div>';
+  try{
+    const r=await fetch('/api/actor/'+uid);
+    const d=await r.json();
+    if(d.error){ $('#m-body').innerHTML='<div class="empty">'+esc(d.error)+'</div>'; return; }
+    $('#m-name').textContent=d.username||'—';
+    $('#m-av').textContent=initial(d.username);
+    // orden preferente
+    const pref=['uid','username','email','usergroup','usertitle','reputation','postnum','threadnum',
+                'regdate_fmt','lastactive_fmt','lastvisit_fmt','lastpost_fmt','regip_fmt','lastip_fmt',
+                'website','skype','google','birthday','timezone','language','warningpoints','signature'];
+    const labels={regdate_fmt:'registro',lastactive_fmt:'último activo',lastvisit_fmt:'última visita',
+                  lastpost_fmt:'último post',regip_fmt:'reg ip',lastip_fmt:'last ip',postnum:'posts',
+                  threadnum:'hilos',usergroup:'grupo',usertitle:'título',reputation:'reputación'};
+    let html='';
+    const shown=new Set();
+    pref.forEach(k=>{ if(d[k]!=null&&d[k]!==''){ shown.add(k);
+      html+=`<div class="kv"><span class="k">${labels[k]||k}</span><span class="v">${esc(d[k])}</span></div>`; }});
+    // resto de campos
+    Object.keys(d).forEach(k=>{ if(!shown.has(k)&&!k.endsWith('_fmt')&&d[k]!=null&&d[k]!==''){
+      html+=`<div class="kv"><span class="k">${k}</span><span class="v">${esc(d[k])}</span></div>`; }});
+    $('#m-body').innerHTML=html;
+  }catch(e){ $('#m-body').innerHTML='<div class="empty">Error al cargar.</div>'; }
+}
+function cerrar(){ $('#modal').classList.remove('show'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') cerrar(); });
+</script>
+</body>
+</html>
