@@ -2,33 +2,51 @@
 
 App Flask independiente para buscar usuarios en `databoose_full.db` (dump de foro MyBB, tabla `users_full`).
 
+## Clonar el repositorio
+
+```bash
+git clone https://github.com/Ivancastl/actores-maliciosos-search.git
+cd actores-maliciosos-search
+git lfs install
+git lfs pull
+```
+
 ## Instalación
+
 ```bash
 pip install -r requirements.txt
-# Copia databoose_full.db a esta misma carpeta (junto a app.py)
 python app.py
 ```
-Abre http://127.0.0.1:5000
+
+Abre:
+
+```
+http://127.0.0.1:5000
+```
 
 ## Estructura
+
 ```
-actores_app/
-├── app.py                 # backend Flask (BD en modo solo-lectura)
+actores-maliciosos-search/
+├── app.py                 # Backend Flask (BD en modo solo lectura)
 ├── requirements.txt
 ├── templates/
-│   └── index.html         # interfaz (dark UI, tarjetas + modal de detalle)
-└── databoose_full.db      # <-- colócala aquí (no incluida)
+│   └── index.html         # Interfaz web
+├── databoose_full.db      # Base de datos (Git LFS)
+└── README.md
 ```
 
 ## Endpoints
-- `/`                    interfaz web
-- `/api/buscar?q=texto`  busca por username o email (todas las palabras deben coincidir)
-- `/api/actor/<uid>`     detalle completo de un actor
-- `/api/stats`           total de registros
+
+- `/` - Interfaz web.
+- `/api/buscar?q=texto` - Busca por usuario o correo electrónico.
+- `/api/actor/<uid>` - Muestra el detalle completo de un actor.
+- `/api/stats` - Devuelve el total de registros.
 
 ## Notas
-- La BD se abre en modo `ro` (solo lectura).
-- IPs en formato hex/entero MyBB se convierten a dotted-decimal automáticamente.
-- Timestamps Unix se formatean a fecha legible (UTC).
-- Límite de 200 resultados por búsqueda (configurable en `MAX_RESULTS`).
-- Para producción: usa gunicorn/uwsgi y desactiva `debug=True`.
+
+- La base de datos se abre en modo **solo lectura**.
+- Las direcciones IP almacenadas en formato hexadecimal o entero de MyBB se convierten automáticamente a formato IPv4.
+- Los timestamps Unix se muestran como fechas legibles (UTC).
+- El límite por búsqueda es de **200 resultados** (configurable mediante `MAX_RESULTS`).
+- Para producción se recomienda utilizar **Gunicorn** o **uWSGI** y desactivar `debug=True`.
